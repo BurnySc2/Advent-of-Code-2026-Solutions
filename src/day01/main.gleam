@@ -1,12 +1,12 @@
 // Run with
 // gleam run -m day01/main
-import file_streams/file_stream.{read_int32_le}
+import file_streams/file_stream
 import file_streams/file_stream_error
 import gleam/dict
 import gleam/int
-import gleam/io
-import gleam/list.{Continue, Stop}
+import gleam/list
 import gleam/option.{None, Some}
+import gleam/result
 import gleam/string
 
 fn read_all_lines(
@@ -28,69 +28,35 @@ pub fn main() {
   let assert Ok(stream) = file_stream.open_read(filename)
   let numbers_string = stream |> read_all_lines([])
 
-  // let assert Ok(number) = list.first(numbers_string)
-  // io.println(number)
-  // let assert Ok(output) =
-  //   numbers_string
-  //   // |> list.map(fn(a: Int) { int.to_string(a) })
-  //   |> list.reduce(fn(acc, x) { acc <> ", " <> x })
-  // io.println(output)
-  // echo "hello"
-
-  // let count: dict.Dict(String, Int) = dict.new()
-
+  // Count occurences
   let increment = fn(x) {
     case x {
       Some(y) -> y + 1
       None -> 0
     }
   }
-
-  // numbers_string
-  // |> list.each(fn(i) { count |> dict.upsert(i, increment) })
-
   let count =
     numbers_string
     |> list.fold(dict.new(), fn(acc, i) { acc |> dict.upsert(i, increment) })
 
+  // To ordered list, descending
   let count_list =
     count |> dict.to_list |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
 
-  // echo count |> dict.to_list
-  // echo count_list
-
-  let top_three =
-    count_list
-    |> list.fold_until([], fn(acc, a) {
-      case acc |> list.length < 3 {
-        True -> Continue(acc |> list.append([a]))
-        False -> Stop(acc)
-      }
-    })
-
+  // Take first three, convert string to int, calculate the product
   let solution_part1 =
-    top_three
-    |> list.fold(1, fn(acc, a) {
-      let assert Ok(number) = a.0 |> int.parse
-      acc * number
-    })
+    count_list
+    |> list.take(3)
+    |> list.map(fn(a) { a.0 |> int.parse |> result.unwrap(0) })
+    |> list.fold(1, fn(acc, a) { acc * a })
 
-  let bottom_three =
+  // Take last three, convert string to int, calculate the product
+  let solution_part2 =
     count_list
     |> list.reverse
-    |> list.fold_until([], fn(acc, a) {
-      case acc |> list.length < 3 {
-        True -> Continue(acc |> list.append([a]))
-        False -> Stop(acc)
-      }
-    })
-
-  let solution_part2 =
-    bottom_three
-    |> list.fold(1, fn(acc, a) {
-      let assert Ok(number) = a.0 |> int.parse
-      acc * number
-    })
+    |> list.take(3)
+    |> list.map(fn(a) { a.0 |> int.parse |> result.unwrap(0) })
+    |> list.fold(1, fn(acc, a) { acc * a })
 
   echo solution_part1
   echo solution_part2
