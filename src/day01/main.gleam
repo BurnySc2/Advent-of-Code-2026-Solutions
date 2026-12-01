@@ -15,10 +15,10 @@ fn read_all_lines(
 ) -> List(String) {
   case file_stream.read_line(stream) {
     Ok(line) -> {
-      read_all_lines(stream, list |> list.append([line |> string.trim]))
+      read_all_lines(stream, [line |> string.trim, ..list])
     }
-    Error(file_stream_error.Eof) -> list
-    Error(_err) -> list
+    Error(file_stream_error.Eof) -> list |> list.reverse
+    Error(_err) -> list |> list.reverse
   }
 }
 
