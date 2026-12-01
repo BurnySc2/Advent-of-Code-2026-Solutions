@@ -5,7 +5,7 @@ import file_streams/file_stream_error
 import gleam/dict
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option
 import gleam/result
 import gleam/string
 
@@ -26,37 +26,40 @@ pub fn main() {
   let filename = "src/day01/day01_input.txt"
   // Read file
   let assert Ok(stream) = file_stream.open_read(filename)
-  let numbers_string = stream |> read_all_lines([])
+  let lines = stream |> read_all_lines([])
 
   // Count occurences
-  let increment = fn(x) {
-    case x {
-      Some(y) -> y + 1
-      None -> 0
-    }
-  }
+  let increment = fn(x) { option.unwrap(x, 0) + 1 }
   let count =
-    numbers_string
+    lines
     |> list.fold(dict.new(), fn(acc, i) { acc |> dict.upsert(i, increment) })
 
   // To ordered list, descending
-  let count_list =
-    count |> dict.to_list |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
+  let most_to_least =
+    count
+    |> dict.to_list
+    |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
+    |> list.map(fn(a) { a.0 })
 
-  // Take first three, convert string to int, calculate the product
-  let solution_part1 =
-    count_list
-    |> list.take(3)
-    |> list.map(fn(a) { a.0 |> int.parse |> result.unwrap(0) })
+  let product_of_strings = fn(numbers: List(String)) -> Int {
+    // Convert to int, calculate the product
+    numbers
+    |> list.map(fn(a) { a |> int.parse |> result.unwrap(0) })
     |> list.fold(1, fn(acc, a) { acc * a })
+  }
 
-  // Take last three, convert string to int, calculate the product
+  // Take first three
+  let solution_part1 =
+    most_to_least
+    |> list.take(3)
+    |> product_of_strings
+
+  // Take last three
   let solution_part2 =
-    count_list
+    most_to_least
     |> list.reverse
     |> list.take(3)
-    |> list.map(fn(a) { a.0 |> int.parse |> result.unwrap(0) })
-    |> list.fold(1, fn(acc, a) { acc * a })
+    |> product_of_strings
 
   echo solution_part1
   echo solution_part2
