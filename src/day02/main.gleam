@@ -23,17 +23,14 @@ fn lookup() -> Dict(String, Int) {
   {
     "roygbv"
     |> string.split("")
-    |> list.map_fold(6, fn(acc, a) {
-      #(
-        case 6 <= acc {
-          True -> acc - 6 + 1
-          False -> acc + 1
-        },
-        #(a, acc),
-      )
+    |> list.index_map(fn(a, index) {
+      #(a, case index {
+        0 -> 6
+        _ -> index
+      })
     })
-  }.1
-  // {"r": 0, "o": 1, ...}
+  }
+  // {"r": 6, "o": 1, "y": 2, ...}
   |> dict.from_list
 }
 
