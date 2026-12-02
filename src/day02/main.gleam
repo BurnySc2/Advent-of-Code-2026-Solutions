@@ -2,7 +2,7 @@
 // gleam run -m day02/main
 import file_streams/file_stream
 import file_streams/file_stream_error
-import gleam/dict
+import gleam/dict.{type Dict}
 import gleam/list
 import gleam/string
 
@@ -19,7 +19,7 @@ fn read_all_lines(
   }
 }
 
-fn lookup() {
+fn lookup() -> Dict(String, Int) {
   {
     "roygbv"
     |> string.split("")
@@ -37,7 +37,7 @@ fn lookup() {
   |> dict.from_list
 }
 
-fn diff(char1: String, char2: String) {
+fn diff(char1: String, char2: String) -> Int {
   let assert Ok(v1) = lookup() |> dict.get(char1)
   let assert Ok(v2) = lookup() |> dict.get(char2)
   v2 - v1
@@ -72,9 +72,7 @@ fn solve_part2(input: String) -> Int {
       |> fn(char_count) {
         case k {
           _ if char_count == 0 -> acc
-          _ -> {
-            #(k, acc.1 - diff(k, acc.0) + char_count * 6)
-          }
+          _ -> #(k, acc.1 - diff(k, acc.0) + char_count * 6)
         }
       }
     })
