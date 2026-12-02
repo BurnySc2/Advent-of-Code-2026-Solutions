@@ -37,10 +37,11 @@ fn lookup() -> Dict(String, Int) {
   |> dict.from_list
 }
 
-fn diff(char1: String, char2: String) -> Int {
-  let assert Ok(v1) = lookup() |> dict.get(char1)
-  let assert Ok(v2) = lookup() |> dict.get(char2)
-  v2 - v1
+fn diff(c1: String, c2: String) -> Int {
+  case dict.get(lookup(), c1), dict.get(lookup(), c2) {
+    Ok(v1), Ok(v2) -> v2 - v1
+    _, _ -> 0
+  }
 }
 
 fn solve(input: String, start: String, distance: Int) -> Int {
