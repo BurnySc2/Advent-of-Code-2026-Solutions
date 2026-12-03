@@ -1,24 +1,10 @@
 // Run with
 // gleam run -m day03/main
-import file_streams/file_stream
-import file_streams/file_stream_error
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
-
-fn read_all_lines(
-  stream: file_stream.FileStream,
-  list: List(String),
-) -> List(String) {
-  case file_stream.read_line(stream) {
-    Ok(line) -> {
-      read_all_lines(stream, [line |> string.trim, ..list])
-    }
-    Error(file_stream_error.Eof) -> list |> list.reverse
-    Error(_err) -> list |> list.reverse
-  }
-}
+import simplifile
 
 fn is_tree(input: List(String), y: Int, x: Int) -> Bool {
   case y < 0 || x < 0 {
@@ -137,8 +123,7 @@ fn to_tree(input: String) -> List(String) {
 pub fn main() {
   let filename = "src/day03/day03_input.txt"
   // Read file
-  let assert Ok(stream) = file_stream.open_read(filename)
-  let forrest = stream |> read_all_lines([]) |> string.join("\n") |> to_tree
+  let forrest = simplifile.read(filename) |> result.unwrap("") |> to_tree
 
   let forrest_5_squares =
     "#.#.#

@@ -1,32 +1,18 @@
 // Run with
 // gleam run -m day01/main
-import file_streams/file_stream
-import file_streams/file_stream_error
 import gleam/dict
 import gleam/int
 import gleam/list
 import gleam/option
 import gleam/result
 import gleam/string
-
-fn read_all_lines(
-  stream: file_stream.FileStream,
-  list: List(String),
-) -> List(String) {
-  case file_stream.read_line(stream) {
-    Ok(line) -> {
-      read_all_lines(stream, [line |> string.trim, ..list])
-    }
-    Error(file_stream_error.Eof) -> list |> list.reverse
-    Error(_err) -> list |> list.reverse
-  }
-}
+import simplifile
 
 pub fn main() {
   let filename = "src/day01/day01_input.txt"
   // Read file
-  let assert Ok(stream) = file_stream.open_read(filename)
-  let lines = stream |> read_all_lines([])
+  let lines =
+    simplifile.read(filename) |> result.unwrap("") |> string.split("\n")
 
   // Count occurences
   let increment = fn(x) { option.unwrap(x, 0) + 1 }
