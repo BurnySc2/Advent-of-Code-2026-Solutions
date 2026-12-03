@@ -23,7 +23,10 @@ fn find_trees(input: List(String)) -> Set(#(Int, Int)) {
 }
 
 fn is_tree(trees: Set(#(Int, Int)), y: Int, x: Int) -> Bool {
-  trees |> set.contains(#(y, x))
+  case x < 0 || y < 0 {
+    True -> False
+    _ -> trees |> set.contains(#(y, x))
+  }
 }
 
 fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
