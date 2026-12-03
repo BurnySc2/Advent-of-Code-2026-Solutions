@@ -3,49 +3,33 @@
 import gleam/int
 import gleam/list
 import gleam/result
+import gleam/set.{type Set}
 import gleam/string
 import simplifile
 
-fn is_tree(input: List(String), y: Int, x: Int) -> Bool {
-  case y < 0 || x < 0 {
-    // Early return on negative coordinates
-    True -> False
-    _ -> {
-      case input |> list.drop(y) |> list.first {
-        Ok(row) -> {
-          //   echo row
-          case row |> string.drop_start(x) |> string.first {
-            Ok("#") -> True
-            _ -> False
-          }
-        }
-        _ -> False
+fn find_trees(input: List(String)) -> Set(#(Int, Int)) {
+  input
+  |> list.index_fold([], fn(acc1, row, y) {
+    row
+    |> string.split("")
+    |> list.index_fold(acc1, fn(acc2, char, x) {
+      case char {
+        "#" -> [#(y, x), ..acc2]
+        _ -> acc2
       }
-    }
-  }
+    })
+  })
+  |> set.from_list
 }
 
-fn is_square(input: List(String), y: Int, x: Int, i: Int) -> Bool {
+fn is_tree(trees: Set(#(Int, Int)), y: Int, x: Int) -> Bool {
+  trees |> set.contains(#(y, x))
+}
+
+fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
   //   [#(y, x), #(y + i, x), #(y, x + i), #(y + i, x + i)]
   [#(y + i, x), #(y, x + i), #(y + i, x + i)]
-  |> list.all(fn(coords) { is_tree(input, coords.0, coords.1) })
-}
-
-fn loop_over_trees(input: List(String), input_function: fn(Int, Int) -> Int) {
-  input
-  |> list.index_fold(0, fn(acc1, row, y) {
-    {
-      row
-      |> string.split("")
-      |> list.index_fold(0, fn(acc2, element, x) {
-        case element {
-          "#" -> input_function(y, x) + acc2
-          _ -> acc2
-        }
-      })
-    }
-    + acc1
-  })
+  |> list.all(fn(coords) { is_tree(trees, coords.0, coords.1) })
 }
 
 /// Start top left
@@ -57,22 +41,23 @@ fn loop_over_trees(input: List(String), input_function: fn(Int, Int) -> Int) {
 fn solve_part1(input: List(String)) -> Int {
   let height = input |> list.length
   let width = input |> list.first |> result.unwrap("") |> string.length
-  {
-    input
-    |> loop_over_trees(fn(y, x) {
-      let remaining = int.min(width - x, height - y)
-      int.range(1, remaining, 0, fn(acc, i) {
-        case is_square(input, y, x, i) {
-          True -> acc + 1
-          _ -> acc
-        }
-      })
+  let trees = input |> find_trees
+  trees
+  |> set.fold(0, fn(acc1, coords) {
+    let #(y, x) = coords
+    let remaining = int.min(width - x, height - y)
+    int.range(1, remaining, 0, fn(acc2, i) {
+      case is_square(trees, y, x, i) {
+        True -> acc2 + 1
+        _ -> acc2
+      }
     })
-  }
+    + acc1
+  })
 }
 
 fn is_rotated_square(
-  input: List(String),
+  trees: Set(#(Int, Int)),
   y: Int,
   x: Int,
   i: Int,
@@ -80,7 +65,7 @@ fn is_rotated_square(
 ) -> Bool {
   //   [#(y, x), #(y + j, x + i), #(y + i, x - j), #(y + i + j, x + i - j)]
   [#(y + j, x + i), #(y + i, x - j), #(y + i + j, x + i - j)]
-  |> list.all(fn(coords) { is_tree(input, coords.0, coords.1) })
+  |> list.all(fn(coords) { is_tree(trees, coords.0, coords.1) })
 }
 
 /// Start with top left
@@ -93,22 +78,28 @@ fn is_rotated_square(
 fn solve_part2(input: List(String)) -> Int {
   let height = input |> list.length
   let width = input |> list.first |> result.unwrap("") |> string.length
+  let trees = input |> find_trees
   {
-    input
-    |> loop_over_trees(fn(y, x) {
+    trees
+    |> set.fold(0, fn(acc1, coords) {
+      let #(y, x) = coords
       let remaining_y = height - y
       let remaining_x = width - x
       let remaining = int.min(remaining_x, remaining_y)
 
-      int.range(1, remaining, 0, fn(acc1, i) {
-        int.range(1, remaining_y, 0, fn(acc2, j) {
-          case is_rotated_square(input, y, x, i, j) {
-            True -> acc2 + 1
-            _ -> acc2
+      // TODO: Simplify by looping over each tree "top-right" tree where
+      // tree1(y1, x1), tree2(y2, x2) == tree1(y1 + i, x1 + j)
+      // where 0 < i and 0 < j
+      int.range(1, remaining, 0, fn(acc2, i) {
+        int.range(1, remaining_y, 0, fn(acc3, j) {
+          case is_rotated_square(trees, y, x, i, j) {
+            True -> acc3 + 1
+            _ -> acc3
           }
         })
-        + acc1
+        + acc2
       })
+      + acc1
     })
   }
   + solve_part1(input)
