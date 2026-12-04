@@ -7,7 +7,9 @@ import gleam/string
 import simplifile
 
 /// (A, B, ...) -> [(A, A), (A, B), (B, B), (B, A), ...]
-fn cartesian_product(items) {
+fn cartesian_product(
+  items: List(#(Int, Int)),
+) -> List(#(#(Int, Int), #(Int, Int))) {
   items
   |> list.map(fn(a) {
     items
@@ -16,6 +18,7 @@ fn cartesian_product(items) {
   |> list.flatten
 }
 
+/// Coordinates (y, x) of all trees
 fn find_trees(input: List(String)) -> Set(#(Int, Int)) {
   input
   |> list.index_fold([], fn(acc1, row, y) {
@@ -31,15 +34,14 @@ fn find_trees(input: List(String)) -> Set(#(Int, Int)) {
   |> set.from_list
 }
 
+/// Check if coordinate has a tree
 fn is_tree(trees: Set(#(Int, Int)), y: Int, x: Int) -> Bool {
-  case x < 0 || y < 0 {
-    True -> False
-    _ -> trees |> set.contains(#(y, x))
-  }
+  trees |> set.contains(#(y, x))
 }
 
+/// Check if remaining coordinates are trees
 fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
-  // [#(y, x), #(y + i, x), #(y, x + i), #(y + i, x + i)]
+  // [#(y, x), #(y, x + i), #(y + i, x), #(y + i, x + i)]
   [#(y + i, x), #(y + i, x + i)]
   |> list.all(fn(coords) { is_tree(trees, coords.0, coords.1) })
 }
@@ -47,8 +49,8 @@ fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
 /// Start top left
 /// Check all distances
 /// (y, x) as top left
-/// (y+i, x) as bottom left
 /// (y, x+i) as top right
+/// (y+i, x) as bottom left
 /// (y+i, x+i) as bottom right
 fn solve_part1(input: List(String)) -> Int {
   let trees = input |> find_trees
@@ -62,6 +64,7 @@ fn solve_part1(input: List(String)) -> Int {
   })
 }
 
+/// Check if remaining coordinates are trees
 fn is_rotated_square(
   trees: Set(#(Int, Int)),
   y: Int,
@@ -96,6 +99,7 @@ fn solve_part2(input: List(String)) -> Int {
   + solve_part1(input)
 }
 
+/// Reads file input into a list
 fn to_tree(input: String) -> List(String) {
   input
   |> string.split("\n")
