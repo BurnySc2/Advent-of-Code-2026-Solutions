@@ -39,8 +39,8 @@ fn is_tree(trees: Set(#(Int, Int)), y: Int, x: Int) -> Bool {
 }
 
 fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
-  //   [#(y, x), #(y + i, x), #(y, x + i), #(y + i, x + i)]
-  [#(y + i, x), #(y, x + i), #(y + i, x + i)]
+  // [#(y, x), #(y + i, x), #(y, x + i), #(y + i, x + i)]
+  [#(y + i, x), #(y + i, x + i)]
   |> list.all(fn(coords) { is_tree(trees, coords.0, coords.1) })
 }
 
