@@ -1,11 +1,20 @@
 // Run with
 // gleam run -m day03/main
-import gleam/int
 import gleam/list
 import gleam/result
 import gleam/set.{type Set}
 import gleam/string
 import simplifile
+
+/// (A, B, ...) -> [(A, A), (A, B), (B, B), (B, A), ...]
+fn cartesian_product(items) {
+  items
+  |> list.map(fn(a) {
+    items
+    |> list.map(fn(b) { #(a, b) })
+  })
+  |> list.flatten
+}
 
 fn find_trees(input: List(String)) -> Set(#(Int, Int)) {
   input
@@ -42,20 +51,23 @@ fn is_square(trees: Set(#(Int, Int)), y: Int, x: Int, i: Int) -> Bool {
 /// (y, x+i) as top right
 /// (y+i, x+i) as bottom right
 fn solve_part1(input: List(String)) -> Int {
-  let height = input |> list.length
-  let width = input |> list.first |> result.unwrap("") |> string.length
   let trees = input |> find_trees
+
   trees
-  |> set.fold(0, fn(acc1, coords) {
-    let #(y, x) = coords
-    let remaining = int.min(width - x, height - y)
-    int.range(1, remaining, 0, fn(acc2, i) {
-      case is_square(trees, y, x, i) {
-        True -> acc2 + 1
-        _ -> acc2
+  |> set.to_list
+  |> cartesian_product
+  |> list.fold(0, fn(acc, two_trees) {
+    let #(#(y1, x1), #(y2, x2)) = two_trees
+    case y2 - y1, x2 - x1 {
+      j, i if j == 0 && 0 < i -> {
+        case is_square(trees, y1, x1, i) {
+          True -> 1
+          _ -> 0
+        }
       }
-    })
-    + acc1
+      _, _ -> 0
+    }
+    + acc
   })
 }
 
@@ -66,8 +78,8 @@ fn is_rotated_square(
   i: Int,
   j: Int,
 ) -> Bool {
-  //   [#(y, x), #(y + j, x + i), #(y + i, x - j), #(y + i + j, x + i - j)]
-  [#(y + j, x + i), #(y + i, x - j), #(y + i + j, x + i - j)]
+  // [#(y, x), #(y + j, x + i), #(y + i, x - j), #(y + i + j, x + i - j)]
+  [#(y + i, x - j), #(y + i + j, x + i - j)]
   |> list.all(fn(coords) { is_tree(trees, coords.0, coords.1) })
 }
 
@@ -79,30 +91,24 @@ fn is_rotated_square(
 /// i is limited to min(remaining_x, remaining_y)
 /// j is limited to remaining_y
 fn solve_part2(input: List(String)) -> Int {
-  let height = input |> list.length
-  let width = input |> list.first |> result.unwrap("") |> string.length
   let trees = input |> find_trees
+
   {
     trees
-    |> set.fold(0, fn(acc1, coords) {
-      let #(y, x) = coords
-      let remaining_y = height - y
-      let remaining_x = width - x
-      let remaining = int.min(remaining_x, remaining_y)
-
-      // TODO: Simplify by looping over each tree "top-right" tree where
-      // tree1(y1, x1), tree2(y2, x2) == tree1(y1 + i, x1 + j)
-      // where 0 < i and 0 < j
-      int.range(1, remaining, 0, fn(acc2, i) {
-        int.range(1, remaining_y, 0, fn(acc3, j) {
-          case is_rotated_square(trees, y, x, i, j) {
-            True -> acc3 + 1
-            _ -> acc3
+    |> set.to_list
+    |> cartesian_product
+    |> list.fold(0, fn(acc, two_trees) {
+      let #(#(y1, x1), #(y2, x2)) = two_trees
+      case y2 - y1, x2 - x1 {
+        j, i if 0 < i && 0 < j -> {
+          case is_rotated_square(trees, y1, x1, i, j) {
+            True -> 1
+            _ -> 0
           }
-        })
-        + acc2
-      })
-      + acc1
+        }
+        _, _ -> 0
+      }
+      + acc
     })
   }
   + solve_part1(input)
