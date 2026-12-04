@@ -109,39 +109,39 @@ fn to_tree(input: String) -> List(String) {
 pub fn main() {
   let filename = "src/day03/day03_input.txt"
   // Read file
-  let forrest = simplifile.read(filename) |> result.unwrap("") |> to_tree
+  let forest = simplifile.read(filename) |> result.unwrap("") |> to_tree
 
-  let forrest_5_squares =
+  let forest_5_squares =
     "#.#.#
     .....
     #.#.#
     .....
     #.#.#"
     |> to_tree
-  assert solve_part1(forrest_5_squares) == 5
+  assert solve_part1(forest_5_squares) == 5
 
-  let forrest_30_squares =
+  let forest_30_squares =
     "#####
     #####
     #####
     #####
     #####"
     |> to_tree
-  assert solve_part1(forrest_30_squares) == 30
+  assert solve_part1(forest_30_squares) == 30
 
   // Solution part 1
-  echo solve_part1(forrest)
+  echo solve_part1(forest)
 
-  let forrest_part2_1_square =
+  let forest_part2_1_square =
     "..#..
     .....
     #...#
     .....
     ..#.."
     |> to_tree
-  assert solve_part2(forrest_part2_1_square) == 1
+  assert solve_part2(forest_part2_1_square) == 1
 
-  let forrest_part2_6_squares =
+  let forest_part2_6_squares =
     "#..#..#
     .......
     .......
@@ -150,9 +150,9 @@ pub fn main() {
     .......
     #..#..#"
     |> to_tree
-  assert solve_part2(forrest_part2_6_squares) == 6
+  assert solve_part2(forest_part2_6_squares) == 6
 
-  let forrest_part2_6_squares2 =
+  let forest_part2_6_squares2 =
     "..#....
     ....#..
     .#....#
@@ -161,8 +161,8 @@ pub fn main() {
     ..#....
     ....#.."
     |> to_tree
-  assert solve_part2(forrest_part2_6_squares2) == 6
+  assert solve_part2(forest_part2_6_squares2) == 6
 
   // Solution part 2
-  echo solve_part2(forrest)
+  echo solve_part2(forest)
 }
