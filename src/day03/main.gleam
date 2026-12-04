@@ -56,18 +56,9 @@ fn solve_part1(input: List(String)) -> Int {
   trees
   |> set.to_list
   |> cartesian_product
-  |> list.fold(0, fn(acc, two_trees) {
+  |> list.count(fn(two_trees) {
     let #(#(y1, x1), #(y2, x2)) = two_trees
-    case y2 - y1, x2 - x1 {
-      j, i if j == 0 && 0 < i -> {
-        case is_square(trees, y1, x1, i) {
-          True -> 1
-          _ -> 0
-        }
-      }
-      _, _ -> 0
-    }
-    + acc
+    y1 == y2 && x1 < x2 && is_square(trees, y1, x1, x2 - x1)
   })
 }
 
@@ -97,18 +88,9 @@ fn solve_part2(input: List(String)) -> Int {
     trees
     |> set.to_list
     |> cartesian_product
-    |> list.fold(0, fn(acc, two_trees) {
+    |> list.count(fn(two_trees) {
       let #(#(y1, x1), #(y2, x2)) = two_trees
-      case y2 - y1, x2 - x1 {
-        j, i if 0 < i && 0 < j -> {
-          case is_rotated_square(trees, y1, x1, i, j) {
-            True -> 1
-            _ -> 0
-          }
-        }
-        _, _ -> 0
-      }
-      + acc
+      y1 < y2 && x1 < x2 && is_rotated_square(trees, y1, x1, x2 - x1, y2 - y1)
     })
   }
   + solve_part1(input)
