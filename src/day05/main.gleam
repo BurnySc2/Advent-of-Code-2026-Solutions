@@ -16,9 +16,7 @@ fn keep_below_10k(old_number: Int, new_number: Int) {
 
 fn calculate_number(number: Int, op: String) -> Int {
   case op, int.parse(op) {
-    _, Ok(n) -> {
-      keep_below_10k(number, number * 10 + n)
-    }
+    _, Ok(n) -> keep_below_10k(number, number * 10 + n)
 
     "oct", _ ->
       case int.to_base8(number) |> int.parse {
