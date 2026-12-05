@@ -2,6 +2,7 @@
 // gleam run -m day04/main
 import gleam/bit_array
 import gleam/bool
+import gleam/deque
 import gleam/function
 import gleam/int
 import gleam/list
@@ -12,20 +13,21 @@ import simplifile
 
 /// barcode may contain "?"
 fn pattern_is_valid(barcode: String, pattern: String) -> Bool {
-  assert pattern |> string.split("") |> list.all(fn(a) { a != "?" })
-  assert 0 < { pattern |> string.length }
-  assert 0 < { barcode |> string.length }
-  let assert Ok(factor) =
-    string.length(barcode) |> int.floor_divide(string.length(pattern))
-  let long_pattern = string.repeat(pattern, factor + 1)
-  // echo long_pattern
+  // assert pattern |> string.split("") |> list.all(fn(a) { a != "?" })
+  // assert 0 < { pattern |> string.length }
+  // assert 0 < { barcode |> string.length }
+  let factor = { string.length(barcode) / string.length(pattern) } + 1
+  let long_pattern = string.repeat(pattern, factor)
 
   list.map2(
     barcode |> string.split(""),
     long_pattern |> string.split(""),
-    fn(b, p) { b == p || b == "?" },
+    fn(b, p) { #(b, p) },
   )
-  |> list.all(fn(a) { a })
+  |> list.all(fn(bp) {
+    let #(b, p) = bp
+    b == p || b == "?"
+  })
 }
 
 /// Check if any permutation of pattern matches barcode
@@ -36,10 +38,15 @@ fn check_permutations(
   pattern
   |> list.permutations
   |> list.fold(Error(Nil), fn(acc, new_pattern) {
+    use <- bool.guard(acc |> result.is_ok, acc)
+
     case pattern_is_valid(barcode, new_pattern |> string.concat) {
-      True -> Ok(new_pattern |> string.concat)
+      True -> {
+        echo #(barcode, new_pattern)
+        Ok(new_pattern |> string.concat)
+      }
       _ -> {
-        // echo #(barcode, new_pattern)
+        echo #(barcode, new_pattern)
         acc
       }
     }
@@ -54,69 +61,74 @@ fn expand_pattern(
   |> list.map(fn(char) { [char, ..pattern] })
 }
 
+fn get_unique_characters(barcode: String) -> List(String) {
+  barcode
+  |> string.split("")
+  |> list.unique
+  |> set.from_list
+  |> set.drop(["?"])
+  |> set.to_list
+}
+
 fn generate_pattern(
   barcode: String,
   pattern: List(String),
+  unique_characters: List(String),
   _exclude_length: List(Int),
   _min_length: Int,
-  remaining_length: Int,
+  _remaining_length: Int,
 ) -> Result(String, Nil) {
   use <- bool.guard(
     when: barcode == string.repeat("?", string.length(barcode)),
     return: Ok("a"),
   )
 
-  let unique_characters =
-    barcode
-    |> string.split("")
-    |> list.unique
-    |> set.from_list
-    |> set.drop(["?"])
-    |> set.to_list
-
-  let pattern = case pattern |> list.length == 0 {
-    True -> unique_characters
-    _ -> pattern
-  }
-
   case check_permutations(barcode, pattern) {
     Ok(answer) -> Ok(answer)
     Error(_) -> {
-      case remaining_length {
-        0 -> Error(Nil)
-        _ ->
-          pattern
-          |> fn(a) {
-            // echo #(
-            //   remaining_length,
-            //   pattern,
-            //   expand_pattern(pattern, unique_characters),
-            // )
-            expand_pattern(a, unique_characters)
+      use <- bool.guard(
+        string.length(barcode) == list.length(pattern),
+        Error(Nil),
+      )
+
+      let new_patterns = expand_pattern(pattern, unique_characters)
+      echo #(barcode, new_patterns)
+
+      let solution =
+        new_patterns
+        |> list.fold(Error(Nil), fn(acc, new_pattern) {
+          use <- bool.guard(acc |> result.is_ok, acc)
+
+          case
+            generate_pattern(
+              barcode,
+              new_pattern,
+              unique_characters,
+              [],
+              -1,
+              -1,
+            )
+          {
+            Ok(answer) -> Ok(answer)
+            _ -> acc
           }
-          |> list.fold(Error(Nil), fn(acc, new_pattern) {
-            case
-              generate_pattern(
-                barcode,
-                new_pattern,
-                [],
-                -1,
-                { new_pattern |> list.length }
-                  - { barcode |> string.length }
-                  ,
-              )
-            {
-              Ok(answer) -> Ok(answer)
-              _ -> acc
-            }
-          })
-      }
+        })
+      solution
     }
   }
 }
 
 fn solve_barcode(input: String) -> Int {
-  case generate_pattern(input, [], [], 0, input |> string.length) {
+  case
+    generate_pattern(
+      input,
+      get_unique_characters(input),
+      get_unique_characters(input),
+      [],
+      0,
+      input |> string.length,
+    )
+  {
     Ok(p) -> p |> string.length
     Error(_) -> {
       panic as "No solution for " <> input
@@ -143,22 +155,32 @@ pub fn main() {
   // panic as "asd"
 
   [
-    #("vbboy?o", 7),
-    #("rgbrgbrgbr", 3),
-    #("?rv", 2),
-    #("o??v???y", 5),
-    #("??bg?v??", 4),
-    #("??b?????", 1),
-    #("???", 1),
+    // #("vbboy?o", 7),
+    // #("rgbrgbrgbr", 3),
+    // #("?rv", 2),
+    // #("o??v???y", 5),
+    // #("??bg?v??", 4),
+    // #("??b?????", 1),
+    // #("???", 1),
+    #("cbbaa", 5),
   ]
   |> list.each(fn(a) {
     let #(example, solution) = a
     let my_solution =
-      generate_pattern(example, [], [], 0, example |> string.length)
+      generate_pattern(
+        example,
+        get_unique_characters(example),
+        get_unique_characters(example),
+        [],
+        0,
+        example |> string.length,
+      )
     let my_solution_length = my_solution |> result.unwrap("") |> string.length
     echo #(example, my_solution, my_solution_length, solution)
     assert my_solution_length == solution
   })
+
+  panic as "asd"
 
   let solution_part1 =
     input
