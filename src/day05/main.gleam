@@ -1,9 +1,9 @@
 // Run with
 // gleam run -m day05/main
-import gleam/bool
 import gleam/int
 import gleam/list
 import gleam/result
+import gleam/set.{type Set}
 import gleam/string
 import simplifile
 
@@ -14,107 +14,68 @@ fn keep_below_10k(old_number: Int, new_number: Int) {
   }
 }
 
-fn calculate_number(number: Int, operations: List(String)) -> Int {
-  case operations {
-    [] -> number
-    [op, ..rest] -> {
-      case op, int.parse(op) {
-        _, Ok(n) -> {
-          calculate_number(keep_below_10k(number, number * 10 + n), rest)
-        }
-
-        "oct", _ ->
-          case int.to_base8(number) |> int.parse {
-            Ok(n) -> calculate_number(keep_below_10k(number, n), rest)
-            _ -> panic as "unparseable"
-          }
-
-        "bksp", _ -> calculate_number(number / 10, rest)
-
-        "*" <> mul, _ ->
-          case int.parse(mul) {
-            Ok(n) -> calculate_number(keep_below_10k(number, number * n), rest)
-            _ -> panic as "unparseable"
-          }
-
-        "/" <> div, _ ->
-          case int.parse(div) {
-            Ok(n) -> calculate_number(number / n, rest)
-            _ -> panic as "unparseable"
-          }
-
-        replace, _ ->
-          case replace |> string.split("->") {
-            [a, b] ->
-              calculate_number(
-                case
-                  number |> int.to_string |> string.replace(a, b) |> int.parse
-                {
-                  Ok(n) -> n
-                  _ -> panic as "unparseable"
-                },
-                rest,
-              )
-            _ -> panic as "unparseable"
-          }
-
-        _, _ -> panic as "unparseable"
-      }
+fn calculate_number(number: Int, op: String) -> Int {
+  case op, int.parse(op) {
+    _, Ok(n) -> {
+      keep_below_10k(number, number * 10 + n)
     }
-    _ -> panic as "unparseable"
-  }
-}
 
-fn remove_no_ops(operations: List(String)) -> List(String) {
-  case operations {
-    [] -> []
-    [op, ..rest] ->
-      case op, int.parse(op) {
-        _, Ok(_) -> operations
-        "bksp", _ | "oct", _ | "/" <> _, _ | "*" <> _, _ -> rest
-        replace, _ -> {
-          case replace |> string.split("->") {
-            [a, _] if a != "0" -> rest
-            _ -> operations
+    "oct", _ ->
+      case int.to_base8(number) |> int.parse {
+        Ok(n) -> keep_below_10k(number, n)
+        _ -> panic as "unparseable"
+      }
+
+    "bksp", _ -> number / 10
+
+    "*" <> mul, _ ->
+      case int.parse(mul) {
+        Ok(n) -> keep_below_10k(number, number * n)
+        _ -> panic as "unparseable"
+      }
+
+    "/" <> div, _ ->
+      case int.parse(div) {
+        Ok(n) -> number / n
+        _ -> panic as "unparseable"
+      }
+
+    replace, _ ->
+      case replace |> string.split("->") {
+        [a, b] ->
+          case number |> int.to_string |> string.replace(a, b) |> int.parse {
+            Ok(n) -> n
+            _ -> panic as "unparseable"
           }
-        }
+
+        _ -> panic as "unparseable"
       }
   }
 }
 
-fn itertools_product(
-  my_list: List(List(String)),
+fn recurse(
+  current_number: Int,
+  set_of_numbers: Set(Int),
   to_choose_from: List(String),
   repeat: Int,
-) -> List(List(String)) {
-  // my_list may be empty
-  let #(repeat, my_list) = case my_list {
-    [] -> #(repeat - 1, to_choose_from |> list.map(fn(a) { [a] }))
-    _ -> #(repeat, my_list)
-  }
-
-  // Simplify list of first operation is no-op
-  let my_list =
-    my_list
-    |> list.map(remove_no_ops)
-    |> list.filter(fn(a) { a |> list.is_empty |> bool.negate })
-
-  case repeat {
-    0 -> my_list
-    _ -> {
-      itertools_product(
-        {
-          to_choose_from
-          |> list.map(fn(a) {
-            my_list
-            |> list.map(fn(b) { list.append(b, [a]) })
-          })
-          |> list.flatten
-        },
-        to_choose_from,
-        repeat - 1,
-      )
-    }
+  keep_trying: Bool,
+) -> Set(Int) {
+  case set_of_numbers |> set.contains(current_number), repeat, keep_trying {
+    True, _, False -> set_of_numbers
+    _, 0, _ -> set_of_numbers
+    _, _, _ ->
+      to_choose_from
+      |> list.fold(set_of_numbers, fn(acc, op) {
+        let new_number = calculate_number(current_number, op)
+        recurse(
+          new_number,
+          acc |> set.insert(current_number),
+          to_choose_from,
+          repeat - 1,
+          keep_trying,
+        )
+        |> set.insert(new_number)
+      })
   }
 }
 
@@ -129,20 +90,17 @@ pub fn main() {
       a |> string.replace("[", "") |> string.replace("]", "") |> string.trim
     })
 
-  echo itertools_product([], ["a", "b", "c"], 3)
-
   let solution_part1 =
-    itertools_product([], options, 3)
-    |> list.map(fn(operations) { calculate_number(0, operations) })
-    |> list.unique
+    recurse(0, set.new(), options, 3, True)
+    |> set.to_list
     |> int.sum
-  // 15355
   echo solution_part1
-  // let solution_part2 =
-  //   itertools_product([], options, 9)
-  //   |> list.map(fn(operations) { calculate_number(0, operations) })
-  //   |> list.unique
-  //   |> int.sum
-  // // 15355
-  // echo solution_part2
+  assert solution_part1 == 15_355
+
+  let solution_part2 =
+    recurse(0, set.new(), options, -1, False)
+    |> set.to_list
+    |> int.sum
+  echo solution_part2
+  assert solution_part2 == 43_548_514
 }
