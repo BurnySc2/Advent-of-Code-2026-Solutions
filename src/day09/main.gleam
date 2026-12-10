@@ -1,7 +1,6 @@
 // Run with
 // gleam run -m day09/main
-import gleam/dict.{type Dict}
-import gleam/int
+import gleam/dict
 import gleam/io
 import gleam/list
 import gleam/result
