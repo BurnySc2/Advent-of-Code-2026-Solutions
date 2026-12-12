@@ -11,19 +11,26 @@ pub type Action {
   Subtract
 }
 
-pub type Comparison {
+pub type Condition {
   NoCondition
   MoreThan
   LessThan
 }
 
+// Action line example: "1234 - acc" or "acc + -345"
+fn apply_action(action: Action, acc: Int, number: Int) {
+  case action {
+    Add -> acc + number
+    Subtract -> number - acc
+  }
+}
+
 /// Parse input line
-fn parse_instruction(line: String, acc: Int) -> Int {
+fn parse_instruction(line: String) -> #(Condition, Int, Action, Int) {
   let line = line |> string.drop_start("acc = " |> string.length)
 
-  // Action line example: "1234 - acc" or "acc + -345"
-  let apply_action = fn(action_unparsed: String, acc: Int) {
-    let action = case action_unparsed {
+  let parse_action = fn(action_unparsed: String) -> #(Action, Int) {
+    case action_unparsed {
       "acc + " <> number -> #(Add, number |> int.parse |> result.unwrap(-1))
       number -> #(
         Subtract,
@@ -33,14 +40,10 @@ fn parse_instruction(line: String, acc: Int) -> Int {
           |> result.unwrap(-1),
       )
     }
-    case action {
-      #(Add, number) -> acc + number
-      #(Subtract, number) -> number - acc
-    }
   }
 
   // Condition example: "acc > 1234" or "acc < 5678"
-  let parse_condition = fn(condition: String) -> #(Comparison, Int) {
+  let parse_condition = fn(condition: String) -> #(Condition, Int) {
     case condition {
       "" -> #(NoCondition, -1)
       "acc > " <> number -> #(
@@ -56,24 +59,32 @@ fn parse_instruction(line: String, acc: Int) -> Int {
   }
 
   case line |> string.split(" if ") {
-    [action, condition_unparsed] -> {
-      let #(condition, number) = parse_condition(condition_unparsed)
+    [action_unparsed, condition_unparsed] -> {
+      let #(action, action_number) = parse_action(action_unparsed)
+      let #(condition, condition_number) = parse_condition(condition_unparsed)
 
-      case condition {
-        NoCondition -> apply_action(action, acc)
-        MoreThan if acc > number -> apply_action(action, acc)
-        LessThan if acc < number -> apply_action(action, acc)
-        _ -> acc
-      }
+      #(condition, condition_number, action, action_number)
     }
-    [action] -> apply_action(action, acc)
+    [action_unparsed] -> {
+      let #(action, action_number) = parse_action(action_unparsed)
+      #(NoCondition, -1, action, action_number)
+    }
     _ -> panic
   }
 }
 
 fn solve_part1(input: List(String)) -> Int {
   use acc, row <- list.fold(input, 2026)
-  parse_instruction(row, acc)
+  let #(condition, condition_number, action, action_number) =
+    parse_instruction(row)
+  case condition {
+    NoCondition -> apply_action(action, acc, action_number)
+    MoreThan if acc > condition_number ->
+      apply_action(action, acc, action_number)
+    LessThan if acc < condition_number ->
+      apply_action(action, acc, action_number)
+    _ -> acc
+  }
 }
 
 pub fn main() {
