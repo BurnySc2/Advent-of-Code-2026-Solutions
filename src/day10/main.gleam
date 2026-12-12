@@ -1,8 +1,6 @@
 // Run with
 // gleam run -m day10/main
 import gleam/deque.{type Deque}
-import gleam/dict
-import gleam/io
 import gleam/list
 import gleam/result
 import gleam/set.{type Set}

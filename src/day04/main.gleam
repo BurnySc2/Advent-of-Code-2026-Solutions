@@ -1,100 +1,73 @@
 // Run with
 // gleam run -m day04/main
 import gleam/bool
-import gleam/deque.{type Deque}
 import gleam/int
 import gleam/list
 import gleam/result
-import gleam/set.{type Set}
 import gleam/string
+import iv
 import simplifile
 
-/// barcode may contain "?"
-fn pattern_is_valid(barcode: String, pattern: String) -> Bool {
-  // assert pattern |> string.split("") |> list.all(fn(a) { a != "?" })
-  // assert 0 < { pattern |> string.length }
-  // assert 0 < { barcode |> string.length }
-  let factor = string.length(barcode) / string.length(pattern) + 1
-  let long_pattern = string.repeat(pattern, factor)
-  list.zip(barcode |> string.split(""), long_pattern |> string.split(""))
-  |> list.all(fn(bp) {
-    let #(b, p) = bp
-    b == p || b == "?"
-  })
-}
-
-fn get_unique_characters(barcode: String) -> List(String) {
-  barcode
-  |> string.split("")
-  |> list.unique
-  |> list.filter(fn(a) { a != "?" })
-}
-
-fn expand_pattern(
-  patterns: List(String),
-  unique_characters: List(String),
-) -> List(List(String)) {
-  unique_characters
-  |> list.map(fn(char) { list.append(patterns, [char]) })
-}
-
-fn recurse(
-  barcode: String,
-  queue: Deque(List(String)),
-  unique_characters: List(String),
-) -> Result(String, Nil) {
-  // Get new item from queue
-  use item <- result.try(queue |> deque.pop_front)
-  let #(pattern, new_queue) = item
-
-  // Can this be removed?
-  // use <- bool.guard(
-  //   barcode |> string.length < pattern |> list.length,
-  //   Error(Nil),
-  // )
-
-  // Check if item from queue matches barcode
-  let result = pattern_is_valid(barcode, pattern |> string.concat)
-  // Return when answer is found
-  use <- bool.guard(result, Ok(pattern |> string.concat))
-
-  // Append items to queue
-  let new_queue =
-    expand_pattern(pattern, unique_characters)
-    |> list.fold(new_queue, fn(acc, pattern) { acc |> deque.push_back(pattern) })
-
-  recurse(barcode, new_queue, unique_characters)
-}
-
-fn solve_barcode(input: String) -> Int {
-  // Skip only question marks
-  use <- bool.guard(
-    when: input == string.repeat("?", string.length(input)),
-    return: 1,
-  )
-
-  case
-    recurse(
-      input,
-      deque.from_list(get_unique_characters(input) |> list.map(fn(a) { [a] })),
-      get_unique_characters(input),
+/// Second param is False if there is no pattern for length
+fn get_pattern_for_length(
+  barcode: List(String),
+  pattern_length: Int,
+) -> #(List(String), Bool) {
+  let solution =
+    barcode
+    |> list.index_fold(
+      // Set initial acc to be barcode[:patetrn_length]
+      #(iv.from_list(barcode |> list.take(pattern_length)), False),
+      fn(acc, barcode_char, index) {
+        // Early return when barcode_index < pattern_length
+        use <- bool.guard(index < pattern_length, acc)
+        // Early return if already invalid
+        use <- bool.guard(acc.1, acc)
+        let index_modulo = index % pattern_length
+        let char = acc.0 |> iv.get_or_default(index_modulo, "?")
+        case char, barcode_char {
+          // Replace "?" with new character
+          "?", _ -> #(acc.0 |> iv.try_set(index_modulo, barcode_char), acc.1)
+          // If current barcode character is "?", continue
+          _, "?" -> acc
+          // Current multiple index doesn't match character
+          _, _ if char != barcode_char -> #(acc.0, True)
+          _, _ -> acc
+        }
+      },
     )
-  {
-    Ok(p) -> p |> string.length
-    _ -> panic as { "No solution for " <> input }
+  #(solution.0 |> iv.to_list, solution.1)
+}
+
+fn get_first_valid_pattern_length(barcode: List(String)) -> Int {
+  use acc, i <- int.range(1, { barcode |> list.length } + 1, -1)
+  use <- bool.guard(acc != -1, acc)
+  case get_pattern_for_length(barcode, i) {
+    #(_, True) -> acc
+    #(solution, False) -> {
+      echo solution |> string.concat
+      i
+    }
   }
 }
 
 fn solve_part1(input: List(String)) {
   input
-  |> list.index_map(fn(row, index) {
-    echo #(index, row)
-    solve_barcode(row)
+  |> list.map(fn(barcode) {
+    get_first_valid_pattern_length(barcode |> string.split(""))
   })
   |> int.sum
 }
 
 pub fn main() {
+  let example_filename = "src/day04/day04_example.txt"
+  // Read file
+  let example_input =
+    simplifile.read(example_filename)
+    |> result.unwrap("")
+    |> string.split("\n")
+    |> list.map(string.trim)
+
   let filename = "src/day04/day04_input.txt"
   // Read file
   let input =
@@ -115,12 +88,19 @@ pub fn main() {
   ]
   |> list.each(fn(a) {
     let #(example, solution) = a
-    let my_solution_length = solve_barcode(example)
-    echo #(example, my_solution_length, solution)
+    let my_solution_length = solve_part1([example])
     assert my_solution_length == solution
   })
 
   let solution_part1 = solve_part1(input)
   echo solution_part1
   assert solution_part1 == 8135
+
+  let solution_example_part2 = solve_part1([example_input |> string.concat])
+  echo solution_example_part2
+  assert solution_example_part2 == 16
+
+  let solution_part2 = solve_part1([input |> string.concat])
+  echo solution_part2
+  assert solution_part2 == 1782
 }
